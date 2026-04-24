@@ -78,7 +78,7 @@ pip install -r requirements.txt
 python -m spacy download en_core_web_sm
 ```
 
-If you want JS rendering for incometaxindia.gov.in (it'll still get blocked but at least it tries):
+If you want JS rendering for incometaxindia.gov.in:
 ```
 pip install playwright
 playwright install chromium
@@ -97,11 +97,11 @@ python run.py
 
 **Or run each step individually:**
 ```
-python crawler/crawler.py        <- step 1
-python parsers/normalize.py      <- step 2
-python chunker/chunker.py        <- step 3
-python ner.py                    <- step 4
-python scripts/evaluate.py       <- step 5 
+python crawler/crawler.py       
+python parsers/normalize.py      
+python chunker/chunker.py       
+python ner.py                    
+python scripts/evaluate.py        
 ```
 
 
@@ -110,7 +110,7 @@ python scripts/evaluate.py       <- step 5
 python tests.py
 ```
 
-**At the end you'll see something like:**
+**The output should be**
 ```
 Pages crawled   : 24
 Chunks created  : 612
@@ -128,24 +128,24 @@ NER F1-score    : 0.047
 
 - **chunking splits on headings first, then paragraphs, then words** — this keeps chunks meaningful rather than just cutting every 400 words mid-sentence. The overlap between chunks means context isn't completely lost at boundaries.
 
-- **regex for structured entities, spaCy for free-form ones** — dates, section numbers and money amounts always follow a pattern so regex works well. Organizations and act names are more varied so spaCy + a gazetteer list makes more sense there.
+- **regex for structured entities, spaCy for free-form ones** — dates, section numbers and money amounts always follow a pattern so regex works well. Organizations and act names are more varied so spaCy + a gazetteer list is used.
 
 - **token count estimated as words × 1.33** — close enough for chunking, didn't want to add tiktoken as a dependency just for this.
 
-- **MAX_TOTAL_PAGES = 30 and MAX_LINKS_PER_PAGE = 3** — without these limits the crawler would run for hours. Depth 3 with 10 links per page = thousands of URLs. Keeping it to 30 pages total finishes in about 5 minutes.
+- **MAX_TOTAL_PAGES = 30 and MAX_LINKS_PER_PAGE = 3** — without these limits the crawler would run for hours, which happened in starting. Depth 3 with 10 links per page = thousands of URLs. Keeping it to 30 pages total finishes in about 5 minutes.
 
 ---
 
 ## Problems faced during development
 
 **Seed URLs blocking bots**
-This was the biggest problem. incometaxindia.gov.in detects Selenium and shows a blank page or "Not Acceptable". nujslawreview.org loaded but returned very little content. indiacode.nic.in returns 403. I spent time trying different approaches (custom headers, delays, playwright) but they still blocked. The fallback URL list is the what i could do in limited time.
+This was the biggest problem. incometaxindia.gov.in detects Selenium and shows a blank page or "Not Acceptable". nujslawreview.org loaded but returned very little content. indiacode.nic.in returns 403. I spent time trying different approaches (custom headers, delays, playwright) but they still blocked. The fallback URL list is what i could do in limited time.
 
 **Crawler running for too long**
 The first version run at depth 3 with 10 links per page. That's potentially 1000+ URLs and takes hours. Added MAX_TOTAL_PAGES as a hard cap to fix this.
 
 **crawl_index.jsonl having entries for files that didn't exist**
-In an early version of the crawler, the index entry was written before the file was saved. If anything went wrong in between, you'd have index entries pointing to missing files. Fixed by writing the index only after the file is confirmed saved.
+In a early version of the crawler, the index entry was written before the file was saved. If anything went wrong in between, you'd have index entries pointing to missing files. Fixed by writing the index only after the file is confirmed saved.
 
 **Windows path issues**
 The normalizer was using forward slashes in file paths which works on Linux/Mac but causes issues on Windows. Fixed by using `os.path.join()` everywhere instead of string concatenation with `/`.
